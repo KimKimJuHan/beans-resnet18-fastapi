@@ -1,8 +1,20 @@
-# FastAPI Beans ResNet18 — 동기·비동기 분류 서비스 (교과 9 평가)
+# beans-resnet18-fastapi: 콩잎 분류 모델의 동기·비동기 서빙 비교
 
-콩잎 사진을 `angular_leaf_spot` / `bean_rust` / `healthy` 중 하나로 분류합니다. `microsoft/resnet-18`을 Head-only로 파인튜닝했고, FastAPI 동기 API와 Celery 비동기 작업 큐로 서빙합니다.
+콩잎 사진을 `angular_leaf_spot` / `bean_rust` / `healthy` 3개로 분류하는 ResNet-18 모델을 FastAPI 동기 API와 Celery 작업 큐 두 방식으로 서빙하고, 응답 시간을 비교했습니다. 교육과정(교과 9) 평가 과제로, 제공된 코드는 그대로 두고 점검·측정 스크립트를 추가했습니다.
 
-- 결과 요약: [reports/08_최종기술보고서.md](reports/08_최종기술보고서.md)
+## 결과
+
+| 항목 | 값 |
+|---|---|
+| 모델 B (전체 파인튜닝) Test | Accuracy 0.9531, Macro F1 0.9533 (병든 잎을 정상으로 놓친 경우 0장) |
+| 동기 API | 캐시 MISS 20.2ms, HIT 1.5ms (Redis 캐시로 92.6% 단축) |
+| 비동기 API | 접수 응답 12.3ms, 결과 확인까지 221.7ms (0.2초 폴링 포함) |
+
+- 비동기는 접수 응답만 빠르고, 결과를 받기까지는 동기보다 약 200ms 늦었습니다. 추론이 빨라진 게 아니라 접수와 처리를 나눈 효과입니다.
+- Worker가 처음 모델을 불러오는 요청은 2.6~3.1초가 걸렸습니다. 서버 시작 때 미리 불러오면(warm-up) 줄일 수 있지만 구현하지는 않았습니다.
+- 서비스에 연결된 모델은 정확도가 낮은 A 모델(Head-only, Validation 0.7669)입니다. 평가 증빙과 맞추려고 교체하지 않았습니다.
+
+자세한 내용: [최종 기술 보고서](reports/08_최종기술보고서.md) · [성능 비교](reports/06_성능비교_보고서.md)
 
 ## 1. 환경
 
@@ -10,8 +22,8 @@
 |---|---|
 | OS | Windows + WSL2 Ubuntu |
 | Python | 3.11 (예: `conda create -n py311 python=3.11` → `python -m venv ~/venvs/beans311`) |
-| Docker | Docker Desktop (WSL Integration 켬) — Redis 6379, PostgreSQL 5432 |
-| Python 프로세스 | FastAPI(Uvicorn), Celery Worker — WSL 가상환경에서 실행 |
+| Docker | Docker Desktop (WSL Integration 켬), Redis 6379, PostgreSQL 5432 |
+| Python 프로세스 | FastAPI(Uvicorn), Celery Worker, WSL 가상환경에서 실행 |
 | GPU | 학습에만 사용 (선택). 서빙은 CPU |
 
 ## 2. 데이터 준비
@@ -68,7 +80,7 @@ python -m training.finetune --data dataset --output artifacts/beans_resnet18_ful
 | `tools/check_dataset.py` | 클래스별 개수, MD5 중복·누출 점검 |
 | `tools/collect_evidence.sh` | API·Redis·DB 증빙을 텍스트로 저장 → `reports/evidence/cli/` |
 | `tools/measure_timings.py` | 동기/비동기 × MISS/HIT 응답시간 측정 → `reports/data/timings.csv` |
-| `tools/sync_results.sh` | (WSL 내부 폴더에서 작업할 때) 결과를 Windows 폴더로 복사 — 이번에는 사용하지 않음 |
+| `tools/sync_results.sh` | (WSL 내부 폴더에서 작업할 때) 결과를 Windows 폴더로 복사, 이번에는 사용하지 않음 |
 | `training/evaluate.py` | 정확도·P/R/F1·혼동행렬 평가. B 모델로 Validation(재현 확인) → Test 1회 실행 → `reports/data/eval_*` |
 
 ## 7. 결과물 위치
