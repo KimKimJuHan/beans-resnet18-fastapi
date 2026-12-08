@@ -60,16 +60,16 @@ python -m training.finetune --data dataset --output artifacts/beans_resnet18_ful
 | 2 | `celery -A ai.celery_app:celery_app worker --loglevel=info --pool=solo --concurrency=1` | `celery@... ready.` |
 | 3 | `uvicorn main:app --host 127.0.0.1 --port 8000` | `Application startup complete` |
 
-- `compose.yaml`에는 `web`·`worker` 서비스도 있지만, 이 평가에서는 **redis·postgres만** Docker로 띄웠습니다.
+- `compose.yaml`에는 `web`·`worker` 서비스도 있지만, 이 평가에서는 redis·postgres만 Docker로 띄웠습니다.
 - 접속 주소: 동기 http://127.0.0.1:8000/vision/sync/ · 비동기 http://127.0.0.1:8000/vision/async/ · Swagger http://127.0.0.1:8000/docs
-- `MODEL_PATH`를 바꾸면 FastAPI와 Worker를 **둘 다** 다시 켜세요.
+- `MODEL_PATH`를 바꾸면 FastAPI와 Worker를 둘 다 다시 켜세요.
 - `docker compose down -v`는 DB·Redis 데이터를 지우니 쓰지 마세요.
 
 ## 5. 확인할 응답
 
 - `/health` → `{"status":"ok"}`
 - 동기 POST → `top1`, `all`, `inference_ms`, `cache_hit`
-- 비동기 POST → **202** + `job_id` / GET `/api/async/jobs/{id}/` → `status: done`
+- 비동기 POST → 202 + `job_id` / GET `/api/async/jobs/{id}/` → `status: done`
 - PostgreSQL: `docker compose exec postgres psql -U vision_user -d vision_db -c 'SELECT id,status,top1_label,cache_hit FROM image_jobs ORDER BY id DESC LIMIT 10;'`
 - 캐시 비우기 (MISS를 다시 재려면): `docker compose exec redis redis-cli -n 1 FLUSHDB`
 

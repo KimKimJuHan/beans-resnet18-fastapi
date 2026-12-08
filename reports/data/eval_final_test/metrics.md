@@ -2,8 +2,8 @@
 
 - Model: `artifacts/beans_resnet18_full`
 - Data: `dataset/test`
-- Images: 128  /  Correct: 122
-- **Accuracy: 0.9531**  /  Macro F1: 0.9533
+- Images: 128 / Correct: 122
+- Accuracy: 0.9531 / Macro F1: 0.9533
 
 ## Class별 성능
 
